@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Ado everywhere
 // @namespace    https://github.com/michaffs/ado-everywhere
-// @version      1.3.1
+// @version      1.3.2
 // @description  Ado colours on every website: detects light or dark pages, maps the background to #070a12 and text to #ebeef5.
 // @author       michaffs
 // @homepageURL  https://github.com/michaffs/ado-everywhere
@@ -124,7 +124,10 @@
 
   const quick = s => {
     const m = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(s);
-    return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null;
+    if (m) return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
+    if (!s || s === 'transparent' || s.indexOf('(') < 0) return null;
+    const c = rgba(s);
+    return c ? c.concat(1) : null;
   };
   function gradient(image) {
     if (!image || image.indexOf('gradient(') < 0 || image.indexOf('url(') >= 0) return null;
@@ -307,4 +310,52 @@
   else ready();
   addEventListener('load', () => { update(); setTimeout(update, 1500); setTimeout(update, 4000); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', soon);
+
+  const VERSION = '1.3.2';
+  function describe(el) {
+    const cs = getComputedStyle(el);
+    return {
+      el: el.localName + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''),
+      bg: cs.backgroundColor,
+      image: cs.backgroundImage === 'none' ? '' : cs.backgroundImage.replace(/url\([^)]*\)/g, 'url()').slice(0, 80),
+      filter: cs.filter === 'none' ? '' : cs.filter.slice(0, 50),
+      position: cs.position,
+      size: Math.round(el.offsetWidth) + 'x' + Math.round(el.offsetHeight),
+      keep: el.hasAttribute('data-ado-keep'),
+      region: el.getAttribute('data-ado-region') || '',
+      shadow: !!el.shadowRoot || el.getRootNode() !== document
+    };
+  }
+  function diagnose() {
+    const w = innerWidth, h = innerHeight;
+    const points = [];
+    for (const y of [12, 40, h * 0.3, h * 0.6, h * 0.9]) for (const x of [0.05, 0.3, 0.6, 0.95]) {
+      const chain = [];
+      for (let el = document.elementFromPoint(w * x, y); el && el !== root && chain.length < 5; el = el.parentElement) {
+        const d = describe(el);
+        if (d.bg !== 'rgba(0, 0, 0, 0)' || d.image || d.filter || d.keep || d.region) chain.push(d);
+      }
+      points.push({ at: Math.round(w * x) + ',' + Math.round(y), chain });
+    }
+    const report = JSON.stringify({
+      ado: VERSION, host, mode, current, foreign, window: w + 'x' + h,
+      elements: document.getElementsByTagName('*').length,
+      kept: document.querySelectorAll('[data-ado-keep]').length,
+      root: describe(root), body: describe(document.body), points
+    });
+    const box = document.createElement('textarea');
+    box.value = report;
+    box.setAttribute('style', 'position:fixed;left:10px;top:10px;width:420px;height:120px;z-index:2147483647;');
+    box.id = 'ado-report';
+    root.appendChild(box);
+    box.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch (e) {}
+    if (navigator.clipboard) navigator.clipboard.writeText(report).then(() => box.remove(), () => {});
+    else if (copied) box.remove();
+    setTimeout(() => box.remove(), 20000);
+  }
+  addEventListener('keydown', e => {
+    if (e.ctrlKey && e.altKey && e.shiftKey && e.code === 'KeyA') { e.preventDefault(); diagnose(); }
+  }, true);
 })();

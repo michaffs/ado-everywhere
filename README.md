@@ -25,6 +25,11 @@ Violentmonkey then updates the script on its own from this repository (branch `d
 
 Edit the lists at the top of the script: `OFF`, `FORCE_LIGHT`, `FORCE_DARK` (host names).
 
+## Reporting a page that looks wrong
+
+Press `Ctrl+Alt+Shift+A` on the page. The script copies a short report to the clipboard (version, detected mode,
+background colours and filters of the elements at twenty sample points; no page text). Paste it into the bug report.
+
 ## Known limits
 
 - Emoji drawn as text and single-colour logos are recoloured on light pages.

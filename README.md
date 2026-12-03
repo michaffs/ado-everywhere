@@ -1,2 +1,37 @@
-# ado-everywhere
-Userscript: Ado colours on every website (auto-detects light and dark pages)
+# Ado everywhere
+
+A userscript that puts the Ado colour scheme on every website: background `#070a12`, text `#ebeef5`, accent `#00698c`.
+
+## Install
+
+1. Install [Violentmonkey](https://violentmonkey.github.io/) in Firefox.
+2. Open [ado-everywhere.user.js](https://raw.githubusercontent.com/michaffs/ado-everywhere/dev/ado-everywhere.user.js) and confirm the install.
+
+Violentmonkey then updates the script on its own from this repository (branch `dev`).
+
+## How it works
+
+- Samples nine points of the page to decide whether the page is light or dark. Floating layers (cookie banners,
+  sticky bars), translucent scrims and background images are ignored.
+- Light pages: the root gets `invert(1) hue-rotate(180deg)`, two fixed blend layers (`screen`, `multiply`) compress
+  the range so white becomes exactly `#070a12`. Images, videos, large dark areas, elements with a background image
+  and multi-colour inline SVGs are flipped back so they keep their original look.
+- Dark pages: nothing is inverted. Two blend layers (`color-burn`, `screen`) move the measured page background to
+  exactly `#070a12`. Large light areas are inverted.
+- No SVG filters: Firefox does not apply `filter: url(...)` on the root element.
+- YouTube is excluded.
+
+## Per-site overrides
+
+Edit the lists at the top of the script: `OFF`, `FORCE_LIGHT`, `FORCE_DARK` (host names).
+
+## Known limits
+
+- Emoji drawn as text and single-colour logos are recoloured on light pages.
+- Content inside shadow DOM cannot be marked.
+- Fullscreen video and browser dialogs sit above the blend layers.
+- Pages that paint their background as an image may be classified wrongly; add them to a list above.
+
+## Development
+
+Work happens on `dev`. Bump `@version` with every change, otherwise Violentmonkey will not pick it up.

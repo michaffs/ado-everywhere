@@ -30,6 +30,12 @@ Edit the lists at the top of the script: `OFF`, `FORCE_LIGHT`, `FORCE_DARK` (hos
 Press `Ctrl+Alt+Shift+A` on the page. The script copies a short report to the clipboard (version, detected mode,
 background colours and filters of the elements at twenty sample points; no page text). Paste it into the bug report.
 
+## Conflicts with other dark-mode styles
+
+User styles that put an SVG filter on images or the root element (for example older Stylus styles) fight with the
+script: images turn negative and bars turn white. The script detects such filters, switches them off on the page
+and shows a short note asking to disable the style.
+
 ## Known limits
 
 - Emoji drawn as text and single-colour logos are recoloured on light pages.

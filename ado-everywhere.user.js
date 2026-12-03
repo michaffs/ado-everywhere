@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Ado everywhere
 // @namespace    https://github.com/michaffs/ado-everywhere
-// @version      1.3.2
+// @version      1.3.3
 // @description  Ado colours on every website: detects light or dark pages, maps the background to #070a12 and text to #ebeef5.
 // @author       michaffs
 // @homepageURL  https://github.com/michaffs/ado-everywhere
@@ -99,8 +99,9 @@
       pre = c => c.map((v, i) => bg[i] + (v - LO[i]) / (255 - LO[i]) * (255 - bg[i]));
       rootCss = 'background-color:' + hex(bg) + ' !important;';
       extra = marks(1);
-      if (foreign) extra = MEDIA.map(s => ':root ' + s).join(',') + '{filter:none !important}' + extra;
+      if (foreign) rootCss += 'filter:none !important;color-scheme:dark !important;';
     }
+    if (foreign) extra = ':root :is(img,video,iframe,object,embed,svg image,[style*="background-image"],[style*="background:url"],[style*="background: url"]){filter:none !important}' + extra;
     return LAYER +
       '#ado-a{background:' + hex(first[1]) + ' !important;mix-blend-mode:' + first[0] + ' !important}' +
       '#ado-b{background:' + hex(second[1]) + ' !important;mix-blend-mode:' + second[0] + ' !important}' +
@@ -170,11 +171,29 @@
     return false;
   }
 
+  function warn() {
+    try {
+      if (Date.now() - Number(localStorage.getItem(KEY + '_warned') || 0) < 6 * 3600 * 1000) return;
+      localStorage.setItem(KEY + '_warned', String(Date.now()));
+    } catch (e) { return; }
+    const note = document.createElement('div');
+    note.id = 'ado-note';
+    note.textContent = 'Ado: In Stylus sind noch "Ado hell" / "Ado dunkel" aktiv. Bitte dort ausschalten.';
+    note.setAttribute('style', 'all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;max-width:340px;' +
+      'padding:12px 16px;border-radius:8px;background:#0b2530;color:#ebeef5;font:14px/1.4 system-ui,sans-serif;' +
+      'box-shadow:0 4px 16px rgba(0,0,0,.5);cursor:pointer');
+    note.addEventListener('click', () => note.remove());
+    root.appendChild(note);
+    setTimeout(() => note.remove(), 12000);
+  }
+
   let foreign = false;
   function measure() {
     setDisabled(true);
     const probe = document.querySelector('img');
-    foreign = !!probe && /data:image\/svg/.test(getComputedStyle(probe).filter);
+    const svgFilter = el => !!el && /data:image\/svg/.test(getComputedStyle(el).filter);
+    foreign = svgFilter(root) || svgFilter(probe);
+    if (foreign) warn();
     const w = innerWidth, h = innerHeight;
     const hits = [];
     for (const x of [0.1, 0.5, 0.9]) for (const y of [0.15, 0.5, 0.9]) {
@@ -311,7 +330,7 @@
   addEventListener('load', () => { update(); setTimeout(update, 1500); setTimeout(update, 4000); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', soon);
 
-  const VERSION = '1.3.2';
+  const VERSION = '1.3.3';
   function describe(el) {
     const cs = getComputedStyle(el);
     return {

@@ -9,40 +9,45 @@ A userscript that puts the Ado colour scheme on every website: background `#070a
 
 Violentmonkey then updates the script on its own from this repository (branch `dev`).
 
-## How it works
+## How it works (since 2.0.0)
 
-- Samples nine points of the page to decide whether the page is light or dark. Floating layers (cookie banners,
-  sticky bars), translucent scrims and background images are ignored.
-- Light pages: the root gets `invert(1) hue-rotate(180deg)`, two fixed blend layers (`screen`, `multiply`) compress
-  the range so white becomes exactly `#070a12`. Images, videos, large dark areas, elements with a background image
-  and multi-colour inline SVGs are flipped back so they keep their original look.
-- Dark pages: the root is not inverted. Two blend layers (`color-burn`, `screen`) move the measured page background
-  to exactly `#070a12`. Only large light areas are inverted, so white boxes do not glare.
-- No SVG filters: Firefox does not apply `filter: url(...)` on the root element.
+The script bundles the [Dark Reader](https://darkreader.org/) library and runs its dynamic mode with the Ado colours.
+Dark Reader reads the style sheets of a page and rewrites every colour: backgrounds move towards `#070a12`, text
+towards `#ebeef5`, borders and accents are adjusted. Nothing is inverted, so photos, logos, video and emoji keep
+their real colours. Pages that are already dark are mapped to the same background.
+
+- Style sheets from other origins that the page itself may not read are fetched through `GM_xmlhttpRequest`.
+- The library is vendored and wrapped so that pages with an AMD loader (`define`) cannot capture it.
 - YouTube is excluded.
+
+Versions up to 1.3.3 inverted light pages with CSS filters and blend layers instead. That approach dulled strong
+colours in images and needed many special cases; the last such version is tagged `v1.3.3`.
 
 ## Per-site overrides
 
-Edit the lists at the top of the script: `OFF`, `FORCE_LIGHT`, `FORCE_DARK` (host names).
+Add host names to the `OFF` list at the top of `src/ado.js` to leave a site untouched.
 
 ## Reporting a page that looks wrong
 
-Press `Ctrl+Alt+Shift+A` on the page. The script copies a short report to the clipboard (version, detected mode,
-background colours and filters of the elements at twenty sample points; no page text). Paste it into the bug report.
+Press `Ctrl+Alt+Shift+A` on the page. The script copies a short report to the clipboard (version, whether the theme
+is active, style sheets it could not read, colours of the elements at twenty sample points; no page text). Paste it
+into the bug report.
 
 ## Conflicts with other dark-mode styles
 
 User styles that put an SVG filter on images or the root element (for example older Stylus styles) fight with the
-script: images turn negative and bars turn white. The script detects such filters, switches them off on the page
-and shows a short note asking to disable the style.
+script. The script detects such filters, switches them off on the page and shows a short note asking to disable the
+style. Do not run the Dark Reader extension next to this script.
 
 ## Known limits
 
-- Emoji drawn as text and single-colour logos are recoloured on light pages.
-- Content inside shadow DOM cannot be marked.
-- Fullscreen video and browser dialogs sit above the blend layers.
-- Pages that paint their background as an image may be classified wrongly; add them to a list above.
+- Content drawn on a canvas and pictures of text stay as they are.
+- A page can opt out of Dark Reader with `<meta name="darkreader-lock">`; such pages are left untouched.
+- Very large pages take a moment until all style sheets are rewritten.
 
 ## Development
 
-Work happens on `dev`. Bump `@version` with every change, otherwise Violentmonkey will not pick it up.
+- `src/ado.js` is the script, `vendor/darkreader-4.9.135.js` the unmodified library (MIT, see
+  `vendor/LICENSE-darkreader`). `python build.py` writes `ado-everywhere.user.js`; commit the built file, it is what
+  Violentmonkey downloads.
+- Work happens on `dev`. Bump `@version` and `VERSION` with every change, otherwise Violentmonkey will not pick it up.

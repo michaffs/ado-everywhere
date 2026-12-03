@@ -1,6 +1,6 @@
 # Ado everywhere
 
-A userscript that puts the Ado colour scheme on every website: background `#070a12`, text `#ebeef5`, accent `#00698c`.
+A userscript that puts the Ado colour scheme on every website: background `#070a12`, text `#ebeef5`, selection `#00698c`, accent (controls, focus, scrollbar) `#087da3`.
 
 ## Install
 

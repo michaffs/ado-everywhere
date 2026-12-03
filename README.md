@@ -16,8 +16,8 @@ Violentmonkey then updates the script on its own from this repository (branch `d
 - Light pages: the root gets `invert(1) hue-rotate(180deg)`, two fixed blend layers (`screen`, `multiply`) compress
   the range so white becomes exactly `#070a12`. Images, videos, large dark areas, elements with a background image
   and multi-colour inline SVGs are flipped back so they keep their original look.
-- Dark pages: nothing is inverted. Two blend layers (`color-burn`, `screen`) move the measured page background to
-  exactly `#070a12`. Large light areas are inverted.
+- Dark pages: the root is not inverted. Two blend layers (`color-burn`, `screen`) move the measured page background
+  to exactly `#070a12`. Only large light areas are inverted, so white boxes do not glare.
 - No SVG filters: Firefox does not apply `filter: url(...)` on the root element.
 - YouTube is excluded.
 
